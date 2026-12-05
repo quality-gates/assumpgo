@@ -1,0 +1,129 @@
+== Journey 1: gate detection ==
+$ assumpgo j1/a.go
+exit=110
+assumpgo analyser v0.1.12 by quality-gates
+
+-------------------------------------------------------
+| file    | line | message                            |
+=======================================================
+| j1/a.go | 3    | if ready { return true }           |
+| j1/a.go | 4    | if x != 0 { return true }          |
+| j1/a.go | 6    | if !ready { return true }          |
+| j1/a.go | 7    | if ready && x == 1 { return true } |
+-------------------------------------------------------
+
+4 out of 8 boolean expressions are assumptions (50%)
+$ assumpgo clean/a.go
+exit=0
+assumpgo analyser v0.1.12 by quality-gates
+
+0 out of 1 boolean expressions are assumptions (0%)
+$ assumpgo -format xml j1/a.go
+exit=110
+<?xml version="1.0" encoding="UTF-8"?>
+<checkstyle>
+  <file name="j1/a.go">
+    <error line="3" severity="error" message="if ready { return true }" source="assumpgo"></error>
+    <error line="4" severity="error" message="if x != 0 { return true }" source="assumpgo"></error>
+    <error line="6" severity="error" message="if !ready { return true }" source="assumpgo"></error>
+    <error line="7" severity="error" message="if ready &amp;&amp; x == 1 { return true }" source="assumpgo"></error>
+  </file>
+</checkstyle>
+XML parsed: 4 findings
+== Journey 2: target selection and build context ==
+$ assumpgo tree
+exit=110
+assumpgo analyser v0.1.12 by quality-gates
+
+------------------------------------------------------------------------------------------
+| file               | line | message                                                    |
+==========================================================================================
+| tree/a.go          | 2    | func F(x bool) bool { if x { return true }; return false } |
+| tree/sub/a.go      | 2    | func F(x bool) bool { if x { return true }; return false } |
+| tree/testdata/a.go | 2    | func F(x bool) bool { if x { return true }; return false } |
+| tree/vendor/v/a.go | 2    | func F(x bool) bool { if x { return true }; return false } |
+------------------------------------------------------------------------------------------
+
+4 out of 4 boolean expressions are assumptions (100%)
+$ assumpgo tree/...
+exit=110
+assumpgo analyser v0.1.12 by quality-gates
+
+-------------------------------------------------------------------------------------
+| file          | line | message                                                    |
+=====================================================================================
+| tree/a.go     | 2    | func F(x bool) bool { if x { return true }; return false } |
+| tree/sub/a.go | 2    | func F(x bool) bool { if x { return true }; return false } |
+-------------------------------------------------------------------------------------
+
+2 out of 2 boolean expressions are assumptions (100%)
+$ assumpgo tree/testdata/a.go
+exit=110
+assumpgo analyser v0.1.12 by quality-gates
+
+------------------------------------------------------------------------------------------
+| file               | line | message                                                    |
+==========================================================================================
+| tree/testdata/a.go | 2    | func F(x bool) bool { if x { return true }; return false } |
+------------------------------------------------------------------------------------------
+
+1 out of 1 boolean expressions are assumptions (100%)
+$ assumpgo -exclude tree/sub tree/...
+exit=110
+assumpgo analyser v0.1.12 by quality-gates
+
+---------------------------------------------------------------------------------
+| file      | line | message                                                    |
+=================================================================================
+| tree/a.go | 2    | func F(x bool) bool { if x { return true }; return false } |
+---------------------------------------------------------------------------------
+
+1 out of 1 boolean expressions are assumptions (100%)
+$ assumpgo gf
+exit=0
+assumpgo analyser v0.1.12 by quality-gates
+
+0 out of 0 boolean expressions are assumptions (0%)
+$ env GOFLAGS=-tags=special assumpgo gf
+exit=110
+assumpgo analyser v0.1.12 by quality-gates
+
+-------------------------------------------------------------------------------------
+| file          | line | message                                                    |
+=====================================================================================
+| gf/special.go | 4    | func F(x bool) bool { if x { return true }; return false } |
+-------------------------------------------------------------------------------------
+
+1 out of 1 boolean expressions are assumptions (100%)
+== Journey 3: output files and usage errors ==
+$ assumpgo -format xml -output report.xml j1/a.go
+exit=110
+report XML parsed
+$ assumpgo -format XML clean/a.go
+exit=100
+error: unknown format "XML" (want pretty or xml)
+$ assumpgo /nonexistent/path.go
+exit=100
+error: stat /nonexistent/path.go: no such file or directory
+$ assumpgo -output j1/a.go j1/a.go
+exit=100
+error: refusing to overwrite analysed source file: j1/a.go
+$ assumpgo -version
+exit=0
+0.1.12
+== Known divergences on this checkout (informational, not asserted) ==
+GOFLAGS bare token (issue #147, fixed on main):
+assumpgo analyser v0.1.12 by quality-gates
+
+0 out of 0 boolean expressions are assumptions (0%)
+Bidi controls in pretty output (issue #145, fixed on main):
+assumpgo analyser v0.1.12 by quality-gates
+
+-------------------------------------------------------------------------------------
+| file   | line | message                                                           |
+=====================================================================================
+| esc.go | 2    | func F(x bool) bool { if x { return true }; return false } // ‮RTL |
+-------------------------------------------------------------------------------------
+
+1 out of 1 boolean expressions are assumptions (100%)
+== Completed ==
